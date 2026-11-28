@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Listings</title>
+<style>
+:root{--bg:#eef3f1;--panel:#fff;--ink:#14302b;--muted:#51675f;--line:#cbd8d3;--teal:#2f7f79;--ok:#2d7d46;--warn:#b7791f;--bad:#c4472f}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1b18;--panel:#172723;--ink:#e6f0ec;--muted:#9bb2a9;--line:#2c423b;--teal:#5cc2b9;--ok:#5fc27d;--warn:#e0a948;--bad:#ee7f68}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{max-width:1000px;margin:0 auto;padding:20px 18px 48px}
+nav{display:flex;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+nav a{color:var(--teal);font-weight:600;text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--ink)}
+h1{font:600 2rem/1.15 Georgia,"Times New Roman",serif;margin:0 0 6px}
+h2{font:600 1.15rem Georgia,serif;margin:0 0 12px}
+.lede{color:var(--muted);margin:0 0 22px;max-width:60ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:20px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:3px}
+input{width:100%;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+button,.btn{font:inherit;font-weight:600;cursor:pointer;border-radius:6px;padding:9px 16px;border:1px solid var(--teal);background:var(--teal);color:#fff;text-decoration:none;display:inline-block}
+button.ghost,.btn.ghost{background:transparent;color:var(--teal)}
+button:disabled{opacity:.5;cursor:default}
+.budget{display:flex;gap:28px;flex-wrap:wrap;margin:0 0 4px}
+.budget div{min-width:130px}
+.big{font:600 1.5rem Georgia,serif}
+.meta{color:var(--muted);font-size:.9rem}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.home{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+.home h3{margin:0;font-size:1.05rem}
+.price{font:600 1.3rem Georgia,serif;text-align:right}
+.tag{font-weight:600;font-size:.9rem;text-align:right}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}.tag.bad{color:var(--bad)}
+.warnbox{border-left:4px solid var(--warn);padding:2px 0 2px 12px;margin:0 0 14px;font-size:.92rem}
+.fine{color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Home</a><a href="readiness.html">Readiness</a><a href="search.html">Home search</a><a href="listings.html" aria-current="page">Live listings</a></nav>
+<h1>Live listings</h1>
+<p class="lede">Find homes that fit your budget. Open a search on the big listing sites with your price cap already set, or pull active listings into this page and add the ones you like to your Home search list.</p>
+
+<section class="panel" aria-label="Your price range">
+<h2>Your price range</h2>
+<div class="budget">
+<div><div class="meta">Comfortable up to</div><div class="big" id="maxOk">-</div></div>
+<div><div class="meta">Stretch up to</div><div class="big" id="maxStretch">-</div></div>
+</div>
+<p class="meta" id="basis"></p>
+<p class="meta">Based on the budget settings on the <a href="search.html">Home search</a> page. Change them there.</p>
+</section>
+
+<section class="panel" aria-label="Search area">
+<h2>Where are you looking?</h2>
+<div class="fields">
+<div><label for="zip">ZIP code</label><input id="zip" inputmode="numeric" maxlength="5" placeholder="5 digits"></div>
+<div><label for="cap">Price cap ($)</label><input id="cap" type="number" min="0"></div>
+</div>
+<div class="links" id="sites"></div>
+<p class="meta" id="siteNote">Enter a ZIP code to get search links. Each opens in a new tab on the listing site.</p>
+</section>
+
+<section class="panel" aria-label="Live results">
+<h2>Pull listings into this page</h2>
+<p class="warnbox">This uses a RentCast API key, which has a free plan of 50 requests per month. Each search uses one request, and results are kept in this browser for 24 hours so repeat searches are free. Your key is saved only in this browser. Never put it in a file you upload to GitHub.</p>
+<div class="fields">
+<div><label for="key">RentCast API key</label><input id="key" type="password" autocomplete="off"></div>
+<div><button id="go" type="button">Find homes for sale</button></div>
+</div>
+<p class="meta" id="status" role="status"></p>
+<div id="results" aria-live="polite"></div>
+</section>
+<p class="fine">Estimates only. Listing data can lag the market, so confirm price and availability on the listing site.</p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'homesearch:v1', KEYSTORE = 'rentcast:key', CACHE = 'rentcast:cache:';
+const D = { income:6500, debts:450, saved:18000, down:5, rate:6.5, term:30, tax:1.2, ins:150, closing:3 };
+let S = { ...D };
+try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.s) Object.keys(D).forEach(k => { const v = parseFloat(d.s[k]); if (!isNaN(v)) S[k] = v; }); } catch (e) {}
+
+function payment(loan, ratePct, years) {
+  const n = years * 12, r = ratePct / 100 / 12;
+  if (loan <= 0) return 0;
+  return r === 0 ? loan / n : loan * r / (1 - Math.pow(1 + r, -n));
+}
+function monthly(price, hoa) {
+  const down = S.down / 100, loan = price * (1 - down);
+  const pmi = down < 0.2 ? loan * 0.007 / 12 : 0;
+  return payment(loan, S.rate, S.term || 30) + price * S.tax / 100 / 12 + S.ins + (hoa || 0) + pmi;
+}
+function dtiFor(price, hoa) { return S.income ? (monthly(price, hoa) + S.debts) / S.income : 1; }
+function maxPrice(limit) {
+  let lo = 0, hi = 3e6;
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; dtiFor(mid, 0) <= limit ? lo = mid : hi = mid; }
+  return Math.floor(lo / 1000) * 1000;
+}
+const mOk = maxPrice(0.36), mStretch = maxPrice(0.43);
+$('maxOk').textContent = usd(mOk); $('maxStretch').textContent = usd(mStretch);
+$('basis').textContent = 'Income ' + usd(S.income) + '/mo, debts ' + usd(S.debts) + '/mo, ' + S.down + '% down, ' + S.rate + '% rate. DTI limits: 36% comfortable, 43% stretch.';
+$('cap').value = mOk;
+
+function renderSites() {
+  const zip = $('zip').value.trim(), cap = Math.round(parseFloat($('cap').value) || 0);
+  if (!/^\d{5}$/.test(zip) || !cap) { $('sites').innerHTML = ''; return; }
+  const zq = encodeURIComponent(JSON.stringify({ filterState: { price: { max: cap } }, isListVisible: true }));
+  const links = [
+    ['Zillow', 'https://www.zillow.com/homes/' + zip + '_rb/?searchQueryState=' + zq],
+    ['Redfin', 'https://www.redfin.com/zipcode/' + zip + '/filter/max-price=' + Math.round(cap / 1000) + 'k'],
+    ['Realtor.com', 'https://www.realtor.com/realestateandhomes-search/' + zip + '/price-na-' + cap]
+  ];
+  $('sites').innerHTML = links.map(l => '<a class="btn ghost" target="_blank" rel="noopener" href="' + esc(l[1]) + '">' + l[0] + '</a>').join('');
+  $('siteNote').textContent = 'Search links for ' + zip + ' under ' + usd(cap) + '. If a site ignores the price cap, set it on the site.';
+}
+$('zip').addEventListener('input', renderSites); $('cap').addEventListener('input', renderSites);
+
+try { $('key').value = localStorage.getItem(KEYSTORE) || ''; } catch (e) {}
+
+function addToSearch(l) {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null') || { homes: [], s: {} };
+    d.homes = d.homes || [];
+    if (d.homes.some(h => h.addr === l.addr)) return false;
+    d.homes.push(l); localStorage.setItem(KEY, JSON.stringify(d)); return true;
+  } catch (e) { return false; }
+}
+let shown = [];
+function show(list) {
+  shown = list.map(r => ({
+    addr: r.formattedAddress || r.addressLine1 || 'Unknown address', price: r.price || 0,
+    beds: r.bedrooms || 0, baths: r.bathrooms || 0, hoa: (r.hoa && r.hoa.fee) || 0,
+    link: '', notes: [r.propertyType, r.squareFootage ? r.squareFootage + ' sqft' : '', r.daysOnMarket != null ? r.daysOnMarket + ' days on market' : ''].filter(Boolean).join(', ')
+  })).filter(h => h.price > 0).sort((a, b) => a.price - b.price);
+  $('results').innerHTML = shown.length ? shown.map((h, i) => {
+    const d = dtiFor(h.price, h.hoa), lvl = d <= 0.36 ? 'ok' : d <= 0.43 ? 'warn' : 'bad', lab = lvl === 'ok' ? 'Comfortable' : lvl === 'warn' ? 'Stretch' : 'Over budget';
+    return '<div class="home"><div><h3>' + esc(h.addr) + '</h3><div class="meta">' + (h.beds ? h.beds + ' bd, ' : '') + (h.baths ? h.baths + ' ba. ' : '') + usd(monthly(h.price, h.hoa)) + '/mo, ' + (d * 100).toFixed(1) + '% DTI.</div><div class="meta">' + esc(h.notes) + '</div></div>' +
+      '<div><div class="price">' + usd(h.price) + '</div><div class="tag ' + lvl + '">' + lab + '</div><div style="text-align:right;margin-top:6px"><button class="ghost" data-add="' + i + '" type="button">Add to my list</button></div></div></div>';
+  }).join('') : '<p class="meta">No active listings under your cap in this ZIP code.</p>';
+}
+$('results').addEventListener('click', e => {
+  const b = e.target.closest('[data-add]'); if (!b) return;
+  const ok = addToSearch(shown[+b.dataset.add]);
+  b.textContent = ok ? 'Added' : 'Already in list'; b.disabled = true;
+});
+
+$('go').addEventListener('click', async () => {
+  const zip = $('zip').value.trim(), cap = Math.round(parseFloat($('cap').value) || 0), key = $('key').value.trim();
+  if (!/^\d{5}$/.test(zip)) { $('status').textContent = 'Enter a 5-digit ZIP code first.'; return; }
+  if (!key) { $('status').textContent = 'Paste your RentCast API key first.'; return; }
+  try { localStorage.setItem(KEYSTORE, key); } catch (e) {}
+  const filter = rows => rows.filter(r => !cap || r.price <= cap);
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE + zip) || 'null');
+    if (c && Date.now() - c.t < 864e5) { $('status').textContent = 'Showing saved results from the last 24 hours (no request used).'; show(filter(c.rows)); return; }
+  } catch (e) {}
+  $('go').disabled = true; $('status').textContent = 'Loading...';
+  try {
+    const res = await fetch('https://api.rentcast.io/v1/listings/sale?zipCode=' + zip + '&status=Active&limit=50', { headers: { 'X-Api-Key': key, 'Accept': 'application/json' } });
+    if (res.status === 401) throw new Error('RentCast rejected the key. Check that it was pasted correctly.');
+    if (res.status === 429) throw new Error('Request limit reached for now. Try again later.');
+    if (!res.ok) throw new Error('RentCast returned an error (' + res.status + ').');
+    const rows = await res.json();
+    try { localStorage.setItem(CACHE + zip, JSON.stringify({ t: Date.now(), rows })); } catch (e) {}
+    $('status').textContent = rows.length + ' active listings found; showing those within your cap.';
+    show(filter(rows));
+  } catch (err) {
+    $('status').textContent = err instanceof TypeError ? 'The browser blocked this request. Use the site links above instead, or see the README for a proxy option.' : err.message;
+  }
+  $('go').disabled = false;
+});
+</script>
+</body>
+</html>

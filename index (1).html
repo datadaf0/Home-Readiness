@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Readiness</title>
+<style>
+:root{--bg:#eef3f1;--panel:#fff;--ink:#14302b;--muted:#51675f;--line:#cbd8d3;--teal:#2f7f79}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1b18;--panel:#172723;--ink:#e6f0ec;--muted:#9bb2a9;--line:#2c423b;--teal:#5cc2b9}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{max-width:760px;margin:0 auto;padding:56px 18px 48px}
+h1{font:600 2.4rem/1.1 Georgia,"Times New Roman",serif;margin:0 0 10px}
+.lede{color:var(--muted);margin:0 0 32px;max-width:52ch;font-size:1.05rem}
+.steps{display:grid;gap:14px}
+a.step{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:baseline;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;color:inherit;text-decoration:none}
+a.step:hover{border-color:var(--teal)}
+a.step:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.n{font:600 1.6rem Georgia,serif;color:var(--teal);grid-row:span 2}
+.t{font:600 1.2rem Georgia,serif}
+.d{color:var(--muted)}
+.fine{color:var(--muted);font-size:.8rem;margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+<h1>Are you ready to buy a home?</h1>
+<p class="lede">Check where you stand, keep a list of homes you like, and find new ones that fit your budget. Start at the first step, or jump to any of them.</p>
+<div class="steps">
+<a class="step" href="readiness.html"><span class="n">1</span><span class="t">Check your readiness</span><span class="d">See how your debt-to-income ratio, credit score, and savings stack up, and what to work on.</span></a>
+<a class="step" href="search.html"><span class="n">2</span><span class="t">Track homes you like</span><span class="d">Save homes you are considering and see which are comfortable, a stretch, or over budget.</span></a>
+<a class="step" href="listings.html"><span class="n">3</span><span class="t">Find live listings</span><span class="d">Get your price range, open searches on Zillow, Redfin, and Realtor.com, or pull listings into the tracker.</span></a>
+</div>
+<p class="fine">Everything runs in your browser and nothing is sent anywhere. Estimates only, not financial advice.</p>
+</main>
+</body>
+</html>
