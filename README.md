@@ -8,16 +8,6 @@ A single-page tool that scores home-buying readiness from three inputs:
 
 The overall verdict follows the weakest of the three. All math runs in the browser; no data is sent or stored.
 
-## Run locally
-
-Open `index.html` in a browser.
-
-## Publish with GitHub Pages
-
-1. Create a repo and add `index.html` and `README.md`.
-2. Go to **Settings > Pages**, set the source to your main branch (root), and save.
-3. Your tool will be live at `https://<your-username>.github.io/<repo-name>/`.
-
 ## Assumptions to adjust
 
 Thresholds, the 0.7% PMI estimate (used under 20% down), and default inputs are in the `<script>` block of `index.html`.
