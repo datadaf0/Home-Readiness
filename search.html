@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Search</title>
+<style>
+:root{--bg:#eef3f1;--panel:#fff;--ink:#14302b;--muted:#51675f;--line:#cbd8d3;--teal:#2f7f79;--ok:#2d7d46;--warn:#b7791f;--bad:#c4472f}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1b18;--panel:#172723;--ink:#e6f0ec;--muted:#9bb2a9;--line:#2c423b;--teal:#5cc2b9;--ok:#5fc27d;--warn:#e0a948;--bad:#ee7f68}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+main{max-width:1000px;margin:0 auto;padding:20px 18px 48px}
+nav{display:flex;gap:18px;margin-bottom:18px}
+nav a{color:var(--teal);font-weight:600;text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--ink)}
+h1{font:600 2rem/1.15 Georgia,"Times New Roman",serif;margin:0 0 6px}
+h2{font:600 1.15rem Georgia,serif;margin:0 0 12px}
+.lede{color:var(--muted);margin:0 0 22px;max-width:60ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:20px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:3px}
+input,select{width:100%;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+select option{color:#000}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:6px;padding:9px 16px;border:1px solid var(--teal);background:var(--teal);color:#fff}
+button.ghost{background:transparent;color:var(--muted);border-color:var(--line);padding:5px 10px;font-weight:500}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.bar select{width:auto}
+.home{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:6px 16px}
+.home:first-of-type{border-top:0}
+.home h3{margin:0;font-size:1.05rem}
+.price{font:600 1.3rem Georgia,serif;text-align:right}
+.meta{color:var(--muted);font-size:.9rem}
+.tag{font-weight:600;font-size:.9rem}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}.tag.bad{color:var(--bad)}
+.home a{color:var(--teal)}
+.empty{color:var(--muted);margin:0}
+.fine{color:var(--muted);font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Readiness</a><a href="search.html" aria-current="page">Home search</a></nav>
+<h1>Home search</h1>
+<p class="lede">Keep a list of homes you are looking at. Each one is checked against your income, debts, and savings so you can see which are comfortable, a stretch, or out of reach.</p>
+
+<section class="panel" aria-label="Your budget">
+<h2>Your budget</h2>
+<div class="fields" id="settings">
+<div><label for="income">Gross monthly income ($)</label><input id="income" type="number" min="0" value="6500"></div>
+<div><label for="debts">Monthly debts ($)</label><input id="debts" type="number" min="0" value="450"></div>
+<div><label for="saved">Saved so far ($)</label><input id="saved" type="number" min="0" value="18000"></div>
+<div><label for="down">Down payment (%)</label><input id="down" type="number" min="0" max="100" step="0.5" value="5"></div>
+<div><label for="rate">Interest rate (%)</label><input id="rate" type="number" min="0" step="0.05" value="6.5"></div>
+<div><label for="term">Loan term (years)</label><input id="term" type="number" min="5" max="40" value="30"></div>
+<div><label for="tax">Property tax (%/year)</label><input id="tax" type="number" min="0" step="0.05" value="1.2"></div>
+<div><label for="ins">Insurance ($/month)</label><input id="ins" type="number" min="0" value="150"></div>
+<div><label for="closing">Closing costs (%)</label><input id="closing" type="number" min="0" step="0.5" value="3"></div>
+</div>
+</section>
+
+<section class="panel" aria-label="Add a home">
+<h2>Add a home</h2>
+<div class="fields">
+<div><label for="addr">Address or name</label><input id="addr" type="text"></div>
+<div><label for="price">Price ($)</label><input id="price" type="number" min="0"></div>
+<div><label for="beds">Beds</label><input id="beds" type="number" min="0" step="1"></div>
+<div><label for="baths">Baths</label><input id="baths" type="number" min="0" step="0.5"></div>
+<div><label for="hoa">HOA ($/month)</label><input id="hoa" type="number" min="0" value="0"></div>
+<div><label for="link">Listing link</label><input id="link" type="url" placeholder="https://"></div>
+<div style="grid-column:1/-1"><label for="notes">Notes</label><input id="notes" type="text"></div>
+</div>
+<p style="margin:14px 0 0"><button id="add" type="button">Add home</button> <span id="err" class="meta" role="alert"></span></p>
+</section>
+
+<section class="panel" aria-label="Saved homes" aria-live="polite">
+<div class="bar"><h2 style="margin:0">Your homes</h2>
+<div><label for="sort" style="display:inline;margin-right:6px">Sort by</label>
+<select id="sort"><option value="added">Date added</option><option value="price">Price, low to high</option><option value="dti">Monthly cost, low to high</option></select></div></div>
+<div id="list"></div>
+</section>
+<p class="fine">Estimates only. Monthly cost includes principal and interest, property tax, insurance, HOA, and estimated mortgage insurance under 20% down. Your list is saved in this browser only.</p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = id => Math.max(0, parseFloat($(id).value) || 0);
+const usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY = 'homesearch:v1';
+let homes = [];
+const settingIds = ['income','debts','saved','down','rate','term','tax','ins','closing'];
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d) { homes = d.homes || []; settingIds.forEach(id => { if (d.s && d.s[id] !== undefined) $(id).value = d.s[id]; }); }
+  } catch (e) {}
+}
+function save() {
+  try {
+    const s = {}; settingIds.forEach(id => s[id] = $(id).value);
+    localStorage.setItem(KEY, JSON.stringify({ homes, s }));
+  } catch (e) {}
+}
+function payment(loan, ratePct, years) {
+  const n = years * 12, r = ratePct / 100 / 12;
+  if (loan <= 0) return 0;
+  return r === 0 ? loan / n : loan * r / (1 - Math.pow(1 + r, -n));
+}
+function evaluate(h) {
+  const income = num('income'), debts = num('debts'), saved = num('saved');
+  const down = num('down') / 100, term = num('term') || 30;
+  const loan = h.price * (1 - down);
+  const pmi = down < 0.2 ? loan * 0.007 / 12 : 0;
+  const monthly = payment(loan, num('rate'), term) + h.price * num('tax') / 100 / 12 + num('ins') + (h.hoa || 0) + pmi;
+  const dti = income ? (monthly + debts) / income : 1;
+  const cash = h.price * down + h.price * num('closing') / 100;
+  const level = dti <= 0.36 ? 'ok' : dti <= 0.43 ? 'warn' : 'bad';
+  return { monthly, dti, cash, short: Math.max(0, cash - saved), level,
+    label: level === 'ok' ? 'Comfortable' : level === 'warn' ? 'Stretch' : 'Over budget' };
+}
+function render() {
+  const rows = homes.map((h, i) => ({ h, i, e: evaluate(h) }));
+  const mode = $('sort').value;
+  if (mode === 'price') rows.sort((a, b) => a.h.price - b.h.price);
+  if (mode === 'dti') rows.sort((a, b) => a.e.monthly - b.e.monthly);
+  $('list').innerHTML = rows.length ? rows.map(({ h, i, e }) => {
+    const specs = [h.beds ? h.beds + ' bd' : '', h.baths ? h.baths + ' ba' : '', h.hoa ? 'HOA ' + usd(h.hoa) : ''].filter(Boolean).join(', ');
+    const safe = /^https?:\/\//i.test(h.link || '') ? ' <a href="' + esc(h.link) + '" target="_blank" rel="noopener">View listing</a>' : '';
+    return '<div class="home"><div><h3>' + esc(h.addr) + '</h3>' +
+      '<div class="meta">' + (specs ? esc(specs) + '. ' : '') + usd(e.monthly) + '/mo, ' + (e.dti * 100).toFixed(1) + '% DTI. ' +
+      (e.short ? 'Short ' + usd(e.short) + ' on cash needed (' + usd(e.cash) + ').' : 'Cash needed ' + usd(e.cash) + ' covered.') + safe + '</div>' +
+      (h.notes ? '<div class="meta">' + esc(h.notes) + '</div>' : '') + '</div>' +
+      '<div><div class="price">' + usd(h.price) + '</div><div class="tag ' + e.level + '" style="text-align:right">' + e.label + '</div>' +
+      '<div style="text-align:right;margin-top:6px"><button class="ghost" data-del="' + i + '" type="button" aria-label="Remove ' + esc(h.addr) + '">Remove</button></div></div></div>';
+  }).join('') : '<p class="empty">No homes yet. Add one above to see how it fits your budget.</p>';
+}
+$('add').addEventListener('click', () => {
+  const addr = $('addr').value.trim(), price = num('price');
+  if (!addr || !price) { $('err').textContent = 'Enter an address or name and a price.'; return; }
+  $('err').textContent = '';
+  homes.push({ addr, price, beds: num('beds'), baths: num('baths'), hoa: num('hoa'), link: $('link').value.trim(), notes: $('notes').value.trim() });
+  ['addr','price','beds','baths','link','notes'].forEach(id => $(id).value = '');
+  $('hoa').value = 0; save(); render(); $('addr').focus();
+});
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  homes.splice(+b.dataset.del, 1); save(); render();
+});
+settingIds.forEach(id => $(id).addEventListener('input', () => { save(); render(); }));
+$('sort').addEventListener('change', render);
+load(); render();
+</script>
+</body>
+</html>
